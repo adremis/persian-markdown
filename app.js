@@ -86,6 +86,72 @@ Pure English paragraph: This paragraph has no Persian characters, so it automati
         });
     }
 
+    /**
+     * Wrap tables in a scrollable container and attach column resize handles
+     * on header/first-row cells with RTL/LTR-aware drag direction.
+     */
+    function initResizableTables(container) {
+        container.querySelectorAll('table').forEach((table) => {
+            if (!table.parentElement.classList.contains('table-wrapper')) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                table.parentNode.insertBefore(wrapper, table);
+                wrapper.appendChild(table);
+            }
+
+            const firstRow = table.querySelector('thead tr') || table.querySelector('tr');
+            if (!firstRow) return;
+
+            const cells = Array.from(firstRow.children);
+            cells.forEach((cell) => {
+                const handle = document.createElement('span');
+                handle.className = 'col-resizer';
+                handle.setAttribute('aria-hidden', 'true');
+                cell.appendChild(handle);
+
+                handle.addEventListener('mousedown', (e) => {
+                    e.preventDefault();
+                    const isRtl = getComputedStyle(table).direction === 'rtl';
+                    const startX = e.clientX;
+                    const startCellWidth = cell.getBoundingClientRect().width;
+                    const startTableWidth = table.getBoundingClientRect().width;
+
+                    // Lock all column widths before resizing so sibling columns stay steady
+                    cells.forEach((c) => {
+                        c.style.width = `${c.getBoundingClientRect().width}px`;
+                    });
+                    table.style.tableLayout = 'fixed';
+                    table.style.width = `${startTableWidth}px`;
+
+                    handle.classList.add('active');
+                    document.body.style.userSelect = 'none';
+                    document.body.style.cursor = 'col-resize';
+
+                    const onMouseMove = (moveEvent) => {
+                        const rawDelta = moveEvent.clientX - startX;
+                        const delta = isRtl ? -rawDelta : rawDelta;
+                        const nextCellWidth = Math.max(50, startCellWidth + delta);
+                        const appliedDelta = nextCellWidth - startCellWidth;
+
+                        cell.style.width = `${nextCellWidth}px`;
+                        table.style.width = `${Math.max(startTableWidth + appliedDelta, 50)}px`;
+                    };
+
+                    const onMouseUp = () => {
+                        handle.classList.remove('active');
+                        document.body.style.userSelect = '';
+                        document.body.style.cursor = '';
+                        window.removeEventListener('mousemove', onMouseMove);
+                        window.removeEventListener('mouseup', onMouseUp);
+                    };
+
+                    window.addEventListener('mousemove', onMouseMove);
+                    window.addEventListener('mouseup', onMouseUp);
+                });
+            });
+        });
+    }
+
     function renderMarkdown() {
         const raw = inputEl.value;
         charCountEl.textContent = `${raw.length.toLocaleString('fa-IR')} کاراکتر`;
@@ -101,6 +167,7 @@ Pure English paragraph: This paragraph has no Persian characters, so it automati
         previewEl.innerHTML = cleanHtml;
 
         applySmartBiDi(previewEl);
+        initResizableTables(previewEl);
 
         if (window.hljs) {
             previewEl.querySelectorAll('pre code').forEach((block) => {
