@@ -341,23 +341,46 @@ html, body {
     line-height: 1.65;
 }
 
+.markdown-body .table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    margin: 1.1em 0;
+}
+
 .markdown-body table {
     width: 100%;
     border-collapse: collapse;
-    margin: 1.1em 0;
-    display: block;
-    overflow-x: auto;
+    margin: 0;
 }
 
 .markdown-body th,
 .markdown-body td {
     border: 1px solid var(--border-color);
     padding: 8px 12px;
+    position: relative;
+    min-width: 50px;
 }
 
 .markdown-body th {
     background-color: var(--bg-pane-header);
     font-weight: 600;
+}
+
+.col-resizer {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+    width: 6px;
+    height: 100%;
+    cursor: col-resize;
+    user-select: none;
+    touch-action: none;
+    transition: background-color 0.15s ease;
+}
+
+.col-resizer:hover,
+.col-resizer.active {
+    background-color: var(--accent);
 }
 
 .markdown-body hr {
@@ -429,7 +452,12 @@ body.is-fullscreen .preview-pane {
 }
 
 body.is-fullscreen .preview-scroll {
-    padding: 36px 24px 96px;
+    padding: 32px 40px 96px;
+}
+
+body.is-fullscreen .markdown-body {
+    max-width: 100%;
+    width: 100%;
 }
 
 body.is-fullscreen .fullscreen-fab .icon-expand {
